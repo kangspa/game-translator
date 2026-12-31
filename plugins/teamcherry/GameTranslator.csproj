@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Build into the Python package, with the .NET 9 SDK and an unpacked BepInEx 5:
+       dotnet build plugins/teamcherry -c Release -p:BepInExDir=<folder with core/> -p:GameDir="D:/Steam/steamapps/common/Hollow Knight Silksong" -->
+  <PropertyGroup>
+    <GameDir Condition="'$(GameDir)' == ''">$(MSBuildProgramFiles32)/Steam/steamapps/common/Hollow Knight Silksong</GameDir>
+    <BepInExDir Condition="'$(BepInExDir)' == ''">$(GameDir)/BepInEx</BepInExDir>
+    <GameData>$(GameDir)/Hollow Knight Silksong_Data/Managed</GameData>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <OutputPath>../../src/game_translator/plugins/teamcherry/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DebugType>none</DebugType>
+    <!-- No build machine paths in the shipped file. -->
+    <PathMap>$(MSBuildProjectDirectory)=.</PathMap>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="tests/**" />
+    <!-- The files of the game and of BepInEx: used from their folders, never copied. -->
+    <Reference Include="Assembly-CSharp" HintPath="$(GameData)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="TeamCherry.Localization" HintPath="$(GameData)/TeamCherry.Localization.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(GameData)/UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(GameData)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.UI" HintPath="$(GameData)/UnityEngine.UI.dll" Private="false" />
+    <Reference Include="BepInEx" HintPath="$(BepInExDir)/core/BepInEx.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(BepInExDir)/core/0Harmony.dll" Private="false" />
+  </ItemGroup>
+</Project>

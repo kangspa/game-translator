@@ -1,0 +1,460 @@
+@font-face {
+  font-family: "Noto Serif KR";
+  src: url("fonts/NotoSerifKR.woff2") format("woff2");
+  font-weight: 400 700;
+}
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f4f1e8, #1c1a17);
+  --ink: light-dark(#1d1c1a, #e9e3d4);
+  --faded: light-dark(#5b574d, #aaa393);
+  --accent: light-dark(#7a2e22, #e0937f);
+  --gutter: light-dark(#b9b3a3, #4d483e);
+  --margin: 44px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 16px/1.55 "Noto Serif KR", Batang, serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  accent-color: var(--accent);
+  scrollbar-color: var(--gutter) transparent;
+}
+
+::selection {
+  background: var(--accent);
+  color: var(--paper);
+}
+
+/* Two facing pages: what is there on the left, what it means for the reader on the right. */
+.spread {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.spread > * {
+  padding-inline: var(--margin);
+  min-width: 0;
+}
+
+/* All three keep room for a scrollbar, so the two pages line up when the middle one scrolls. */
+header,
+main,
+footer {
+  overflow: hidden auto;
+  scrollbar-gutter: stable;
+}
+
+header {
+  border-bottom: 1px solid var(--ink);
+  align-items: baseline;
+}
+
+header > * {
+  padding-block: 24px 20px;
+}
+
+h1 {
+  font-size: 32px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.now,
+.action {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 20px;
+}
+
+.now {
+  min-height: 74px; /* As tall with its button as without. */
+}
+
+.action button {
+  padding: 0;
+}
+
+#page {
+  position: relative;
+  min-height: 100%;
+  padding-block: 10px 28px;
+}
+
+#page::before,
+#page::after {
+  overflow-anchor: none; /* Or text the user scrolled up to moves when old lines are removed. */
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1px;
+  background: var(--gutter);
+}
+
+/* The gutter fills up while files are downloaded. */
+#page::after {
+  width: 3px;
+  margin-left: -1px;
+  background: var(--accent);
+  transform: scaleY(var(--progress, 0));
+  transform-origin: top;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+
+h2 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.chapter {
+  margin-top: 30px;
+  padding-bottom: 6px;
+}
+
+.faded,
+.chapter > :last-child,
+details .spread > :last-child {
+  color: var(--faded);
+}
+
+.games > li {
+  align-items: baseline;
+  padding-block: 7px;
+}
+
+.big + .running {
+  margin-top: 26px;
+}
+
+.running > li {
+  padding-block: 12px;
+}
+
+.running .name {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+summary {
+  margin: 30px var(--margin) 6px;
+  width: fit-content;
+  max-width: calc(50% - 2 * var(--margin));
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* One thing at a time, as large as the title. */
+.big {
+  padding-block: 40px 0;
+}
+
+.big > * {
+  font-size: 26px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.big > :first-child {
+  color: var(--faded);
+}
+
+.big small {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  margin-top: 14px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--faded);
+  white-space: pre-line;
+}
+
+.big button {
+  margin-top: 18px;
+  font-size: 17px;
+}
+
+.lines > li {
+  position: relative;
+  align-items: baseline;
+  font-variant-numeric: tabular-nums;
+}
+
+.lines > li::before {
+  content: attr(data-number);
+  position: absolute;
+  left: 0;
+  width: calc(var(--margin) - 10px);
+  top: 17px;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.lines p {
+  padding-block: 11px;
+  font-size: 18px;
+  line-height: 28px;
+  white-space: pre-line;
+}
+
+.lines p:first-child {
+  color: var(--faded);
+  font-family: Georgia, "Noto Serif KR", serif;
+  font-size: 17px;
+}
+
+.lines p:lang(ja) {
+  font-family: "Noto Serif JP", "Yu Mincho", serif;
+}
+
+.lines li p:lang(zh) {
+  font-family: "Noto Serif SC", SimSun, serif;
+  font-size: 18px; /* Windows draws SimSun as pixels below this size. */
+}
+
+.lines .new > :last-child {
+  animation: open-out 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes open-out {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+button,
+select {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid currentcolor;
+  border-radius: 0;
+  padding: 3px 0;
+  cursor: pointer;
+}
+
+button {
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+button:hover:enabled,
+select:hover {
+  box-shadow: 0 1px 0 currentcolor;
+}
+
+button:active:enabled {
+  color: var(--ink);
+}
+
+button:disabled {
+  color: var(--faded);
+  border-color: transparent;
+  cursor: default;
+}
+
+button.primary {
+  padding: 5px 16px;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: var(--paper);
+}
+
+button.primary:hover:enabled {
+  background: var(--ink);
+  border-color: var(--ink);
+  box-shadow: none;
+}
+
+button.primary:active:enabled {
+  color: var(--paper);
+}
+
+button.primary:disabled {
+  background: none;
+  border-color: var(--gutter);
+  color: var(--faded);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+#newest {
+  position: fixed;
+  right: var(--margin);
+  bottom: 66px;
+  background: var(--paper);
+  padding: 5px 2px;
+}
+
+footer {
+  border-top: 1px solid var(--gutter);
+  align-items: baseline;
+  font-size: 15px;
+}
+
+footer > * {
+  padding-block: 12px;
+}
+
+footer > :last-child {
+  grid-column: 2;
+}
+
+#choices:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+}
+
+select {
+  margin-left: 8px;
+  width: calc-size(auto, size + 8px); /* Edge measures a long option a few pixels too narrow. */
+}
+
+a {
+  color: var(--accent);
+}
+
+option {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0 6px 0 0;
+  vertical-align: -2px;
+}
+
+/* Docked beside a game: the translation goes under its original. */
+@media (max-width: 620px) {
+  :root {
+    --margin: 34px;
+  }
+
+  .spread {
+    grid-template-columns: 1fr;
+  }
+
+  .spread > * {
+    padding-right: 6px; /* Next to the room kept for a scrollbar. */
+  }
+
+  #page::before {
+    display: none;
+  }
+
+  #page::after {
+    left: 0;
+    margin-left: 0;
+  }
+
+  header > * {
+    padding-block: 16px 0;
+  }
+
+  header > :last-child {
+    min-height: 44px;
+    padding-block: 2px 12px;
+  }
+
+  h1 {
+    font-size: 25px;
+  }
+
+  .big {
+    padding-top: 20px;
+  }
+
+  .big > * {
+    font-size: 21px;
+  }
+
+  .big > :last-child {
+    padding-top: 12px;
+  }
+
+  .running .name {
+    padding-bottom: 8px;
+  }
+
+  .lines > li::before {
+    top: 15px;
+  }
+
+  .lines p:first-child {
+    padding-bottom: 0;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .lines p:last-child {
+    padding-top: 2px;
+  }
+
+  summary {
+    max-width: none;
+  }
+
+  footer > * {
+    padding-block: 9px;
+  }
+
+  footer > :last-child {
+    grid-column: 1;
+  }
+
+  footer > :nth-last-child(2):not([hidden]) {
+    padding-bottom: 0;
+  }
+
+  #newest {
+    right: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #page::after,
+  .lines .new > :last-child {
+    animation: none;
+    transition: none;
+  }
+}

@@ -1,2 +1,5 @@
+from game_translator.app import run
+
+
 def main() -> None:
-    print("Hello from game-translator!")
+    run()

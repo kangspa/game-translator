@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "noto serif jp",
+        "createdAt": "2026-12-30T16:45:23.391Z",
+        "reason": "Japanese original lines from games; Noto Serif KR has no kana-kanji set, so these use the serif Windows has"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "noto serif sc",
+        "createdAt": "2026-12-30T16:45:23.487Z",
+        "reason": "Chinese original lines from games; Noto Serif KR has no simplified Chinese, so these use the serif Windows has"
+      }
+    ]
+  }
+}

@@ -2,11 +2,28 @@
 
 ## About
 
-- What it is: a Windows desktop app that reads the text on the running game client's current screen, translates it, and shows the translation in front of or on top of the game.
+- What it is: a Windows desktop app. The user picks a running game, and the app translates the game's text into Korean inside the game itself, keeping the original text style. The target language can be changed in the app.
+- Target games: single-player games that run locally (Steam and similar). Source languages are mainly Chinese, Japanese and English.
 - Entry points: `src/game_translator/__init__.py` (`main`), run with `uv run game-translator`.
-- Product constraints: translation must feel fast, so measure latency when choosing or changing capture, OCR or translation. Ship as one Windows exe the user starts and quits, with no separate database or server to set up.
-- Not in scope: reading or writing game memory, injecting into or hooking the game process, sending input to the game. Work only from captured screen pixels, so anti-cheat has less reason to flag the app.
-- Not decided yet: target game, source and target languages, OCR engine, translation engine, overlay style (separate panel or drawn over the original text). Ask the user before committing to one, then replace this line with the decision.
+- Ship as one Windows exe the user starts and quits, with no separate database or server to set up. Model files are too large for the exe, so they are downloaded to `%LOCALAPPDATA%\game-translator` on first use.
+
+### How text gets replaced
+
+- Default: change the text inside the game client. Reading game memory, loading a plugin into the game process and changing game files are allowed. Back up every game file you change, and make uninstall restore the original.
+- There is no single method for every game. Each engine or game gets its own adapter: `unity_mod.py` (Unity Mono: BepInEx 5 + XUnity.AutoTranslator, plus `plugins/teamcherry` for Silksong; Unity IL2CPP: BepInEx 6 + the same translator), `sts2_mod.py` (Slay the Spire 2 and its mods: `plugins/sts2`), `unreal_mod.py` (Unreal: UE4SS + a Lua mod that exchanges texts with the app through files). Other Godot games: to be built. Say so in the app when a game has no adapter; do not fail silently.
+- Screen capture + OCR is only an option the user turns on, for games where they do not want to touch the client.
+- Do not build an overlay or a click-to-translate window unless asked: they can block or trigger the game's own input.
+- Do not build anti-cheat bypasses. If a game has anti-cheat, warn and offer the OCR option.
+
+### Translation quality
+
+- Game terms win over general meaning. Use them in this order: official target-language text found in the game's files, terms learned from earlier lines of the same game (`LearnedTerms`), then the model. Users do not edit terms. Example from Slay the Spire 2's own files: Block is "방어도", Plating is "판금".
+- A wrong term is worse than no translation: if the result drops a glossary term, a placeholder or a markup tag, show the original text.
+- Keep dialect, accent and speech level of character lines in the translation.
+- Translation must feel fast. Measure latency when changing the model, prompt or adapter, and never translate the same line twice.
+- Models run on llama.cpp's Vulkan build. Default: PLaMo 3 Translate 2B (`Q4_K_M`), because the app is for personal, non-commercial use; its licence needs the "Built with PLaMo" credit, and a registration before any commercial use. The other choice: Gemma 4 E4B (`Q4_K_M`), as good but larger and slower. `README.md` has the comparison, the models that failed it and why the engine stays.
+- Offer a model in the app (`MODELS` in `model.py`) only after the same comparison: wrong plus untranslated lines at most 5 points above Gemma 4 E4B, and not slower.
+- Other models are fine up to about that size, CPU translators included. The game needs VRAM too, so smaller is better at equal quality.
 
 ## Environment
 

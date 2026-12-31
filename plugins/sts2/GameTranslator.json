@@ -1,0 +1,11 @@
+{
+  "id": "GameTranslator",
+  "name": "Game Translator",
+  "author": "game-translator",
+  "description": "Shows text that has no official translation, such as other mods, in your language. Needs the Game Translator app to be running.",
+  "version": "0.1.0",
+  "min_game_version": "0.115.0",
+  "has_dll": true,
+  "has_pck": false,
+  "affects_gameplay": false
+}

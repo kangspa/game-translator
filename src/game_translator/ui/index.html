@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>게임 번역기</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="spread">
+  <h1 id="title">번역할 게임</h1>
+  <div class="now"><p id="now" role="status">게임을 기다리는 중</p><button id="leave" type="button" hidden></button></div>
+</header>
+<main id="scroll"><div id="page"></div></main>
+<button id="newest" type="button" hidden></button>
+<footer class="spread">
+  <div id="choices">
+    <label>번역할 언어 <select id="target"></select></label>
+    <label>번역 모델 <select id="model"></select></label>
+    <p id="credit" class="faded" hidden>Built with PLaMo. 개인 용도는 무료입니다. <a href="https://plamo.preferredai.jp/info/plamo-community-license-en" target="_blank">이용 조건</a></p>
+  </div>
+  <label><input id="stay" type="checkbox"> 번역하는 동안 창 열어 두기</label>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

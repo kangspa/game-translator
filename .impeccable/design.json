@@ -1,0 +1,291 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-30T16:37:09+00:00",
+  "title": "Design System: game-translator",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#f4f1e8",
+        "tonalRamp": [
+          "oklch(15% 0.006 92)",
+          "oklch(26% 0.009 92)",
+          "oklch(38% 0.012 92)",
+          "oklch(49% 0.012 92)",
+          "oklch(61% 0.012 92)",
+          "oklch(72% 0.010 92)",
+          "oklch(84% 0.006 92)",
+          "oklch(95% 0.003 92)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1d1c1a",
+        "tonalRamp": [
+          "oklch(15% 0.002 85)",
+          "oklch(26% 0.003 85)",
+          "oklch(38% 0.004 85)",
+          "oklch(49% 0.004 85)",
+          "oklch(61% 0.004 85)",
+          "oklch(72% 0.003 85)",
+          "oklch(84% 0.002 85)",
+          "oklch(95% 0.001 85)"
+        ]
+      },
+      "faded": {
+        "role": "neutral",
+        "displayName": "Faded ink",
+        "canonical": "#5b574d",
+        "tonalRamp": [
+          "oklch(15% 0.008 89)",
+          "oklch(26% 0.012 89)",
+          "oklch(38% 0.017 89)",
+          "oklch(49% 0.017 89)",
+          "oklch(61% 0.017 89)",
+          "oklch(72% 0.013 89)",
+          "oklch(84% 0.008 89)",
+          "oklch(95% 0.004 89)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Oxblood",
+        "canonical": "#7a2e22",
+        "tonalRamp": [
+          "oklch(15% 0.054 31)",
+          "oklch(26% 0.082 31)",
+          "oklch(38% 0.109 31)",
+          "oklch(49% 0.109 31)",
+          "oklch(61% 0.109 31)",
+          "oklch(72% 0.087 31)",
+          "oklch(84% 0.054 31)",
+          "oklch(95% 0.027 31)"
+        ]
+      },
+      "gutter": {
+        "role": "neutral",
+        "displayName": "Gutter",
+        "canonical": "#b9b3a3",
+        "tonalRamp": [
+          "oklch(15% 0.012 90)",
+          "oklch(26% 0.017 90)",
+          "oklch(38% 0.023 90)",
+          "oklch(49% 0.023 90)",
+          "oklch(61% 0.023 90)",
+          "oklch(72% 0.019 90)",
+          "oklch(84% 0.012 90)",
+          "oklch(95% 0.006 90)"
+        ]
+      },
+      "paper-night": {
+        "role": "neutral",
+        "displayName": "Paper (night)",
+        "canonical": "#1c1a17",
+        "tonalRamp": [
+          "oklch(15% 0.003 78)",
+          "oklch(26% 0.005 78)",
+          "oklch(38% 0.007 78)",
+          "oklch(49% 0.007 78)",
+          "oklch(61% 0.007 78)",
+          "oklch(72% 0.005 78)",
+          "oklch(84% 0.003 78)",
+          "oklch(95% 0.002 78)"
+        ]
+      },
+      "ink-night": {
+        "role": "neutral",
+        "displayName": "Ink (night)",
+        "canonical": "#e9e3d4",
+        "tonalRamp": [
+          "oklch(15% 0.011 89)",
+          "oklch(26% 0.016 89)",
+          "oklch(38% 0.021 89)",
+          "oklch(49% 0.021 89)",
+          "oklch(61% 0.021 89)",
+          "oklch(72% 0.017 89)",
+          "oklch(84% 0.011 89)",
+          "oklch(95% 0.005 89)"
+        ]
+      },
+      "faded-night": {
+        "role": "neutral",
+        "displayName": "Faded ink (night)",
+        "canonical": "#aaa393",
+        "tonalRamp": [
+          "oklch(15% 0.012 87)",
+          "oklch(26% 0.018 87)",
+          "oklch(38% 0.024 87)",
+          "oklch(49% 0.024 87)",
+          "oklch(61% 0.024 87)",
+          "oklch(72% 0.019 87)",
+          "oklch(84% 0.012 87)",
+          "oklch(95% 0.006 87)"
+        ]
+      },
+      "accent-night": {
+        "role": "primary",
+        "displayName": "Oxblood (night)",
+        "canonical": "#e0937f",
+        "tonalRamp": [
+          "oklch(15% 0.049 35)",
+          "oklch(26% 0.074 35)",
+          "oklch(38% 0.098 35)",
+          "oklch(49% 0.098 35)",
+          "oklch(61% 0.098 35)",
+          "oklch(72% 0.079 35)",
+          "oklch(84% 0.049 35)",
+          "oklch(95% 0.025 35)"
+        ]
+      },
+      "gutter-night": {
+        "role": "neutral",
+        "displayName": "Gutter (night)",
+        "canonical": "#4d483e",
+        "tonalRamp": [
+          "oklch(15% 0.009 85)",
+          "oklch(26% 0.013 85)",
+          "oklch(38% 0.018 85)",
+          "oklch(49% 0.018 85)",
+          "oklch(61% 0.018 85)",
+          "oklch(72% 0.014 85)",
+          "oklch(84% 0.009 85)",
+          "oklch(95% 0.004 85)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Window title."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Preparation step or empty state."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Running game."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Everything else."
+      },
+      "translation": {
+        "displayName": "Translation",
+        "purpose": "Translated game line."
+      },
+      "original": {
+        "displayName": "Original",
+        "purpose": "Original game line."
+      },
+      "line-number": {
+        "displayName": "Line number",
+        "purpose": "Number in the left margin."
+      }
+    },
+    "shadows": [
+      {
+        "name": "underline-hover",
+        "value": "0 1px 0 currentcolor",
+        "purpose": "Thickens the underline of a text button or select on hover; not elevation."
+      }
+    ],
+    "motion": [
+      {
+        "name": "open-out",
+        "value": "0.5s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "A new translation opens outward from the gutter."
+      },
+      {
+        "name": "gutter-fill",
+        "value": "0.6s cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Download progress along the gutter."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow",
+        "value": "620px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one action that moves the reader on.",
+      "html": "<button class=\"ds-primary\" type=\"button\">번역 시작</button>",
+      "css": ".ds-primary { font: 400 16px/1.55 \"Noto Serif KR\", Batang, serif; padding: 5px 16px; background: var(--accent); color: var(--paper); border: 1px solid var(--accent); border-radius: 0; cursor: pointer; white-space: nowrap; } .ds-primary:hover:enabled { background: var(--ink); border-color: var(--ink); } .ds-primary:active:enabled { color: var(--paper); } .ds-primary:disabled { background: none; border-color: var(--gutter); color: var(--faded); cursor: default; } .ds-primary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }"
+    },
+    {
+      "name": "Text Button",
+      "kind": "button",
+      "refersTo": "button-text",
+      "description": "Every other action.",
+      "html": "<button class=\"ds-text\" type=\"button\">멈추기</button>",
+      "css": ".ds-text { font: 400 16px/1.55 \"Noto Serif KR\", Batang, serif; padding: 3px 0; background: none; color: var(--accent); border: 0; border-bottom: 1px solid currentcolor; border-radius: 0; cursor: pointer; white-space: nowrap; } .ds-text:hover:enabled { box-shadow: 0 1px 0 currentcolor; } .ds-text:active:enabled { color: var(--ink); } .ds-text:disabled { color: var(--faded); border-color: transparent; cursor: default; } .ds-text:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }"
+    },
+    {
+      "name": "Select",
+      "kind": "input",
+      "refersTo": "select",
+      "description": "Underlined choice in the footer.",
+      "html": "<select class=\"ds-select\" aria-label=\"번역할 언어\"><option>한국어</option><option>영어</option></select>",
+      "css": ".ds-select { font: 400 16px/1.55 \"Noto Serif KR\", Batang, serif; font-size: 15px; padding: 3px 0; background: none; color: var(--ink); border: 0; border-bottom: 1px solid currentcolor; border-radius: 0; cursor: pointer; } .ds-select:hover, .ds-select:active { box-shadow: 0 1px 0 currentcolor; } .ds-select option { background: var(--paper); color: var(--ink); } .ds-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }"
+    },
+    {
+      "name": "Translated Line",
+      "kind": "custom",
+      "description": "Original on the left page, translation on the right.",
+      "html": "<div class=\"ds-line\"><span class=\"ds-line-number\">3</span><p class=\"ds-line-original\" lang=\"en\">Upcoming:</p><p class=\"ds-line-result\" lang=\"ko\">다가오는 적:</p></div>",
+      "css": ".ds-line { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: baseline; background: var(--paper); color: var(--ink); } .ds-line-original, .ds-line-result { margin: 0; padding: 11px 44px; font: 400 18px/28px \"Noto Serif KR\", Batang, serif; white-space: pre-line; } .ds-line-original { color: var(--faded); font-family: Georgia, \"Noto Serif KR\", serif; font-size: 17px; } .ds-line-number { position: absolute; left: 0; top: 17px; width: 34px; text-align: right; font: 400 12px/1.55 \"Noto Serif KR\", Batang, serif; color: var(--accent); } .ds-line-result { animation: ds-open-out 0.5s cubic-bezier(0.16, 1, 0.3, 1); } @keyframes ds-open-out { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } } @media (prefers-reduced-motion: reduce) { .ds-line-result { animation: none; transition: none; } }"
+    },
+    {
+      "name": "Gutter Progress",
+      "kind": "custom",
+      "description": "The center line fills with oxblood during a download.",
+      "html": "<div class=\"ds-gutter\" role=\"progressbar\" aria-label=\"내려받는 중\" aria-valuenow=\"37\" aria-valuemin=\"0\" aria-valuemax=\"100\"><div class=\"ds-gutter-fill\"></div></div>",
+      "css": ".ds-gutter { position: relative; width: 3px; height: 200px; background: linear-gradient(var(--gutter), var(--gutter)) center / 1px 100% no-repeat; } .ds-gutter-fill { height: 100%; background: var(--accent); transform: scaleY(0.37); transform-origin: top; transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); } @media (prefers-reduced-motion: reduce) { .ds-gutter-fill { animation: none; transition: none; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Facing-Page Book",
+    "overview": "The window is an open bilingual book. The left page shows what is there: the game's name, its state, its original line. The right page shows what it means for the reader: the translation, or the one thing to do. Everything is type and thin rules on paper, and the same book has a night edition.",
+    "keyCharacteristics": [
+      "Two equal pages with one center gutter",
+      "One serif family, one accent color",
+      "Flat paper: thin rules instead of cards or panels",
+      "One instruction at a time during preparation"
+    ],
+    "rules": [
+      {
+        "name": "The Both Editions Rule",
+        "body": "A new color is a `light-dark()` variable with both values, never a literal in a rule.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Pages Rule",
+        "body": "In the main area, facts and originals go left; meaning and actions go right. A new row uses `.spread` and keeps that order.",
+        "section": "layout"
+      }
+    ],
+    "dos": [
+      "Do reuse `.spread` and the five color variables before adding anything.",
+      "Do check a change in light, dark, and at 400px wide.",
+      "Do bundle any new interface font or asset; the window works offline."
+    ],
+    "donts": [
+      "Don't add cards, panels, rounded corners or shadows.",
+      "Don't add a second accent color or a sans-serif interface font.",
+      "Don't use color or motion as the only sign of a state; write it in words too."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "5c2393ab3f07d021905c1949ed3a7fcaf233898aa90f1d26b3abfb70ed90571a"
+  }
+}
