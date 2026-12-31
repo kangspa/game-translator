@@ -21,3 +21,8 @@ htmlcov/
 
 # Code map output (if Graphify is used instead of codebase-memory-mcp)
 graphify-out/
+
+# Working files of the Impeccable design skill (its config, design.json and surfaces are shared)
+.impeccable/hook.cache.json
+.impeccable/decision.json
+.impeccable/review/
