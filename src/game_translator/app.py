@@ -32,8 +32,11 @@ class Page:
         self._hide: Callable[[], None] = lambda: None
         self._notify: Callable[[str], None] = lambda message: None
 
-    def games(self) -> list[dict[str, Any]]:
-        return [asdict(game) | {"folder": str(game.folder)} for game in self._controller.games()]
+    def games(self, only_running: bool = False) -> list[dict[str, Any]]:
+        return [
+            asdict(game) | {"folder": str(game.folder)}
+            for game in self._controller.games(only_running)
+        ]
 
     def models(self) -> dict[str, int]:
         """Return the models to choose from, each with the size of its download or 0 if it is here."""
@@ -53,12 +56,16 @@ class Page:
         ]
         return asdict(self._controller.status()) | {"folder": self._folder, "lines": lines}
 
-    def start(self, folder: str) -> None:
+    def start(self, folder: str, launches: bool = True) -> None:
         self._folder = folder
         names = {str(game.folder): game.name for game in self._controller.games()}
         settings = self._settings
         self._controller.start(
-            Path(folder), names.get(folder, ""), settings["target"], settings["model"]
+            Path(folder),
+            names.get(folder, ""),
+            settings["target"],
+            settings["model"],
+            launches=launches,
         )
 
     def stop(self) -> None:
@@ -153,7 +160,7 @@ def _add_tray_icon(window: webview.Window, page: Page, quit_app: Callable[[], No
     from System.Drawing import Icon
     from System.Windows.Forms import (
         ContextMenuStrip,
-        FormWindowState,
+        Form,
         MouseButtons,
         NotifyIcon,
         ToolTipIcon,
@@ -176,9 +183,7 @@ def _add_tray_icon(window: webview.Window, page: Page, quit_app: Callable[[], No
         icon.Visible = True
 
         def notify(message: str) -> None:
-            form = window.native
-            # Otherwise the page shows it.
-            if not form.Visible or form.WindowState == FormWindowState.Minimized:
+            if Form.ActiveForm is None:  # Otherwise the user is looking at the page.
                 icon.ShowBalloonTip(10000, TITLE, message, ToolTipIcon.Warning)
 
         page._notify = lambda message: window.native.Invoke(Action(lambda: notify(message)))

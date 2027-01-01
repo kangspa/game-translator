@@ -1,3 +1,4 @@
+import threading
 import time
 
 import pytest
@@ -40,7 +41,7 @@ def installs(monkeypatch):
     monkeypatch.setattr(controller, "read_official_text", lambda *_: {})
     monkeypatch.setattr(model, "is_ready", lambda *_: True)
     monkeypatch.setattr(model, "ModelServer", FakeModelServer)
-    monkeypatch.setattr(controller, "steam_games", list)
+    monkeypatch.setattr(controller, "steam_games", lambda **_: [])
     monkeypatch.setattr(
         controller,
         "inspect_game",
@@ -197,6 +198,228 @@ def test_the_model_runs_only_while_the_game_does(installs, game, tmp_path, monke
         app.stop()
         assert len(stopped) == 2
         assert app.status().step is Step.IDLE
+    finally:
+        app.close()
+
+
+@pytest.fixture
+def launches(installs, game, monkeypatch):
+    """Let Steam know the game, and record how often the app starts it."""
+    calls = []
+    monkeypatch.setattr(
+        controller,
+        "inspect_game",
+        lambda folder: Game("Game", folder, None, Engine.UNITY_MONO, True, None, app_id="7"),
+    )
+    monkeypatch.setattr(controller, "launch", lambda each: calls.append((each.app_id, *installs)))
+    return calls
+
+
+def test_a_closed_game_is_started_once_with_the_plugin_in(installs, game, launches, tmp_path):
+    app = Controller(port=0, data=tmp_path / "data")
+    try:
+        app.start(tmp_path, "Game", "ko")
+        wait_for(app, Step.OPENING_GAME)
+        assert launches == [("7", *installs)]
+        assert len(installs) == 1
+        game.add(1)
+        wait_for(app, Step.TRANSLATING)
+        game.clear()
+        wait_for(app, Step.OPEN_GAME)
+        assert len(launches) == 1
+    finally:
+        app.close()
+
+
+@pytest.mark.parametrize(("asked", "step"), [(True, "opening_game"), (False, "open_game")])
+def test_a_game_closed_for_the_install_is_started_again(game, launches, tmp_path, asked, step):
+    game.add(1)
+    app = Controller(port=0, data=tmp_path / "data")
+    try:
+        app.start(tmp_path, "Game", "ko", launches=asked)
+        wait_for(app, Step.CLOSE_GAME)
+        assert launches == []
+        game.clear()
+        wait_for(app, Step(step))
+        assert len(launches) == asked
+    finally:
+        app.close()
+
+
+@pytest.fixture
+def prepared(installs, tmp_path, monkeypatch):
+    """Let the game have the plugin already, with the settings that the tests use."""
+    monkeypatch.setattr(unity_mod, "installed_language", lambda _: "ko")
+    used = tmp_path / "data/games" / tmp_path.name / "model.txt"
+    used.parent.mkdir(parents=True)
+    used.write_text(model.DEFAULT, encoding="utf-8")
+    record = tmp_path / unity_mod.RECORD
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.touch()
+
+
+def test_stopping_during_the_preparation_starts_no_game(launches, prepared, tmp_path, monkeypatch):
+    app = Controller(port=0, data=tmp_path / "data")
+    monkeypatch.setattr(controller, "read_official_text", lambda *_: app._stop.wait(5) and {})
+    app.start(tmp_path, "Game", "ko")
+    app.close()
+    assert launches == []
+
+
+def test_a_game_that_ends_during_the_preparation_stays_closed(
+    game, launches, prepared, tmp_path, monkeypatch
+):
+    game.add(1)
+    monkeypatch.setattr(controller, "read_official_text", lambda *_: game.clear() or {})
+    app = Controller(port=0, data=tmp_path / "data")
+    try:
+        app.start(tmp_path, "Game", "ko")
+        wait_for(app, Step.OPEN_GAME)
+        assert launches == []
+    finally:
+        app.close()
+
+
+def test_a_game_opened_by_the_player_needs_no_click(
+    game, launches, prepared, tmp_path, monkeypatch
+):
+    windows = set()
+    monkeypatch.setattr(controller, "is_running", lambda folder: bool(windows))
+    monkeypatch.setattr(
+        controller,
+        "steam_games",
+        lambda **_: [
+            Game("Game", tmp_path, None, Engine.UNITY_MONO, True, None, bool(windows), "7")
+        ],
+    )
+
+    def show(*pids, window=True):
+        game.clear()
+        game.update(pids)
+        windows.clear()
+        windows.update(pids if window else ())
+        return app.games()[0].opened
+
+    windows.add(1)
+    game.add(1)
+    app = Controller(port=0, data=tmp_path / "data")
+    try:
+        assert not show(1)  # It ran before the app.
+        assert not show()
+        assert show(2)
+
+        app.start(tmp_path, "Game", "ko", launches=False)
+        wait_for(app, Step.TRANSLATING)
+        assert not show(2)
+        app.stop()
+        assert not show(2)  # The player has stopped it.
+        assert not show(2, window=False)
+        assert not show(2)
+        assert not show()
+        assert show(3)
+
+        show()
+        app.start(tmp_path, "Game", "ko")
+        wait_for(app, Step.OPENING_GAME)
+        assert not show()
+        app.stop()
+        assert not show()  # Steam may still be about to open it.
+        assert not show(4)
+        assert not show()
+        assert show(5)
+        assert len(launches) == 1
+
+        show()
+        app.start(tmp_path, "Game", "ko")
+        wait_for(app, Step.OPENING_GAME)
+        show(6)
+        wait_for(app, Step.TRANSLATING)
+        app.stop()
+        assert not show()
+        assert show(7)  # However soon after the launch.
+    finally:
+        app.close()
+
+
+def test_two_starts_at_the_same_time_leave_one_game_at_work(game, launches, prepared, tmp_path):
+    app = Controller(port=0, data=tmp_path / "data")
+    try:
+        for _ in range(5):
+            starts = [
+                threading.Thread(target=app.start, args=(tmp_path, "Game", "ko")) for _ in range(4)
+            ]
+            for each in starts:
+                each.start()
+            for each in starts:
+                each.join()
+            wait_for(app, Step.OPENING_GAME)
+    finally:
+        app.close()
+
+
+def test_the_number_of_an_ended_process_may_come_back(
+    game, launches, prepared, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(controller, "process_ids", lambda: {1, 2})
+    app = Controller(port=0, data=tmp_path / "data")
+    monkeypatch.setattr(controller, "process_ids", lambda: {2})
+    app.games()
+    try:
+        game.add(1)
+        app.start(tmp_path, "Game", "ko", launches=False)
+        wait_for(app, Step.TRANSLATING)
+    finally:
+        app.close()
+
+
+def test_a_game_that_failed_is_tried_again_only_when_it_is_opened_again(
+    game, launches, prepared, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(
+        controller,
+        "steam_games",
+        lambda **_: [Game("Game", tmp_path, None, Engine.UNITY_MONO, True, None, bool(game), "7")],
+    )
+    monkeypatch.setattr(FakeModelServer, "is_running", lambda self: False)
+    app = Controller(port=0, data=tmp_path / "data")
+    try:
+        game.add(1)
+        assert app.games()[0].opened
+        app.start(tmp_path, "Game", "ko", launches=False)
+        wait_for(app, Step.FAILED)
+        assert not app.games()[0].opened
+        game.clear()
+        assert not app.games()[0].opened
+        game.add(2)
+        assert app.games()[0].opened
+    finally:
+        app.close()
+
+
+def test_a_running_game_that_is_ready_is_not_started(installs, game, launches, prepared, tmp_path):
+    app = Controller(port=0, data=tmp_path / "data")
+    game.add(1)
+    try:
+        app.start(tmp_path, "Game", "ko")
+        wait_for(app, Step.TRANSLATING)
+        assert launches == installs == []
+    finally:
+        app.close()
+
+
+@pytest.mark.parametrize(("old_progress", "step"), [(True, "open_game"), (False, "opening_game")])
+def test_a_warning_about_progress_is_read_before_the_game_starts(
+    launches, tmp_path, monkeypatch, old_progress, step
+):
+    (tmp_path / "data_sts2_windows_x86_64").mkdir()
+    (tmp_path / "data_sts2_windows_x86_64/sts2.dll").touch()
+    monkeypatch.setattr(sts2_mod, "returns_to_old_progress", lambda: old_progress)
+    monkeypatch.setattr(sts2_mod, "mods_allowed", lambda: True)
+    app = Controller(port=0, data=tmp_path / "data")
+    try:
+        app.start(tmp_path, "Game", "ko")
+        wait_for(app, Step(step))
+        assert len(launches) == (not old_progress)
     finally:
         app.close()
 
@@ -374,7 +597,7 @@ def test_a_game_that_cannot_be_read_does_not_hide_the_others(tmp_path, monkeypat
     games = [
         Game(name, tmp_path, None, Engine.UNITY_MONO, True, None) for name in ("Updating", "Fine")
     ]
-    monkeypatch.setattr(controller, "steam_games", lambda: games)
+    monkeypatch.setattr(controller, "steam_games", lambda **_: games)
     monkeypatch.setattr(unity_mod, "check_supported", check)
     updating, fine = Controller(port=0, data=tmp_path / "data").games()
     assert "읽지 못했습니다" in updating.problem
@@ -383,7 +606,7 @@ def test_a_game_that_cannot_be_read_does_not_hide_the_others(tmp_path, monkeypat
 
 def test_games_say_why_they_cannot_be_translated(tmp_path, monkeypatch):
     game = Game("Game", tmp_path, None, Engine.GODOT, True, None)
-    monkeypatch.setattr(controller, "steam_games", lambda: [game])
+    monkeypatch.setattr(controller, "steam_games", lambda **_: [game])
     (entry,) = Controller(port=0, data=tmp_path / "data").games()
     assert "Godot" in entry.problem
     assert not entry.installed

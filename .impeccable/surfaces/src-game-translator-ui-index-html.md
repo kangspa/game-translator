@@ -8,7 +8,7 @@ related_targets: []
 # App window
 
 - Scope: the one window of the app (`index.html`, `app.css`, `app.js`): game list, preparation steps, translated lines, two settings.
-- Mode: Operate. Audience: Korean players about to play. Job: pick the running game, do the one thing asked, forget the window.
+- Mode: Operate. Audience: Korean players about to play. Job: pick the game, do the one thing asked, forget the window.
 - Constraints: offline, Korean UI, light and dark, readable when docked narrow beside a game, lines are read-only.
 
 ## Direction contract

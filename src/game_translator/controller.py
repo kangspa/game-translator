@@ -17,6 +17,7 @@ from game_translator.games import (
     Game,
     inspect_game,
     is_running,
+    launch,
     process_ids,
     processes_in,
     steam_games,
@@ -32,12 +33,15 @@ PORT = 47811
 _MIN_SECONDS = 60
 # UE4SS searches a game that it does not know for up to 120 seconds.
 _PLUGIN_SECONDS = 150
+# Steam may have to start first. Later than this, a game is one that the player opened.
+_LAUNCH_SECONDS = 60
 
 
 class Step(StrEnum):
     IDLE = "idle"
     CLOSE_GAME = "close_game"  # The plugin loads only when a game starts.
     OPEN_GAME = "open_game"
+    OPENING_GAME = "opening_game"  # The app has asked Steam to start it.
     DOWNLOADING = "downloading"
     LOADING = "loading"
     TRANSLATING = "translating"
@@ -59,6 +63,7 @@ class GameEntry:
     running: bool
     installed: bool  # The plugin is in the game's folder.
     problem: str  # Why the game cannot be translated, or "".
+    opened: bool = False  # The player has just opened it, so it needs no click.
 
 
 @dataclass(frozen=True)
@@ -81,9 +86,32 @@ class Controller:
         self._stop = threading.Event()
         self._worker: threading.Thread | None = None
         self._model = model.DEFAULT
+        self._folder: Path | None = None
+        self._lock = threading.RLock()  # A click and an opened game can start at the same time.
+        # Games that are not to start by themselves until they have been closed: they ran before the
+        # app, or it has dealt with them. The time is until when one may still be about to appear.
+        self._known = {game.folder: 0.0 for game in steam_games() if game.running}
 
-    def games(self) -> list[GameEntry]:
-        return [_entry(game) for game in steam_games()]
+    def games(self, only_running: bool = False) -> list[GameEntry]:
+        self._unanswered.intersection_update(process_ids())  # Windows uses the numbers again.
+        self._forget_closed_games()
+        entries = [_entry(game) for game in steam_games(only_running=only_running)]
+        return [
+            replace(each, opened=each.folder not in self._known)
+            if each.running and each.installed and not each.problem
+            else each
+            for each in entries
+        ]
+
+    def _forget_closed_games(self) -> None:
+        worker = self._worker
+        for folder, until in list(self._known.items()):
+            if folder == self._folder and worker is not None and worker.is_alive():
+                continue  # The worker itself notices when the game is opened again.
+            if processes_in(folder):
+                self._known[folder] = 0.0
+            elif time.monotonic() > until:
+                self._known.pop(folder, None)  # The page may ask twice at the same time.
 
     def status(self) -> Status:
         return self._status
@@ -92,23 +120,38 @@ class Controller:
         """Return the lines translated since line number after, oldest first."""
         return [line for line in list(self._lines) if line.number > after]
 
-    def start(self, folder: Path, name: str, target: str, model_name: str = model.DEFAULT) -> None:
-        """Begin translating a game. Progress and problems show up in status()."""
-        self.stop()
-        self._lines.clear()
-        self._line_count = 0
-        self._stop = threading.Event()
-        self._status = Status(Step.LOADING, name)
-        self._model = model_name
-        self._worker = threading.Thread(target=self._run, args=(folder, name, target), daemon=True)
-        self._worker.start()
+    def start(
+        self,
+        folder: Path,
+        name: str,
+        target: str,
+        model_name: str = model.DEFAULT,
+        *,
+        launches: bool = True,
+    ) -> None:
+        """Begin translating a game. Progress and problems show up in status(). launches: open the
+        game too if it is closed, which only a player who asked for it expects."""
+        with self._lock:
+            self.stop()
+            self._folder = folder
+            self._known[folder] = 0.0
+            self._lines.clear()
+            self._line_count = 0
+            self._stop = threading.Event()
+            self._status = Status(Step.LOADING, name)
+            self._model = model_name
+            self._worker = threading.Thread(
+                target=self._run, args=(folder, name, target, launches), daemon=True
+            )
+            self._worker.start()
 
     def stop(self) -> None:
-        self._stop.set()
-        if self._worker is not None:
-            self._worker.join()
-            self._worker = None
-        self._status = Status()
+        with self._lock:
+            self._stop.set()
+            if self._worker is not None:
+                self._worker.join()
+                self._worker = None
+            self._status = Status()
 
     def remove(self, folder: Path) -> None:
         """Take the plugin out of a closed game and restore its files."""
@@ -121,13 +164,14 @@ class Controller:
         self.stop()
         self._server.close()
 
-    def _run(self, folder: Path, name: str, target: str) -> None:
+    def _run(self, folder: Path, name: str, target: str, launches: bool) -> None:
         try:
-            self._prepare(folder, name, target)
+            self._prepare(folder, name, target, launches)
         except Exception as error:  # The app has no console: here is where every problem surfaces.
             self._status = Status(Step.FAILED, name, explain(error))
 
-    def _prepare(self, folder: Path, name: str, target: str) -> None:
+    def _prepare(self, folder: Path, name: str, target: str, launches: bool) -> None:
+        ends = is_running(folder)  # Without being asked to, a running game ends for good.
         game = self._find(folder)
         mod = _mod_for(game)
         mod.check_supported(game)
@@ -146,6 +190,7 @@ class Controller:
         if mod.installed_language(game) != target or last != self._model:
             if not self._wait_until_closed(folder, name):
                 return
+            ends = False
             game = self._find(folder)
             options = {"port": PORT, "target": target, "official": official}
             if mod is sts2_mod:
@@ -157,8 +202,8 @@ class Controller:
                     notice = "이번 한 번은 게임이 켜지는 데 1분쯤 걸립니다."
                 elif mod is unreal_mod:
                     notice = (
-                        "게임이 켜지지 않거나 멈추면, 게임을 끄고 목록에서 '원래대로 되돌리기'를 "
-                        "눌러 주세요."
+                        "Steam에서 직접 켜도 켜지지 않거나 멈추면, 게임을 끄고 목록에서 "
+                        "'원래대로 되돌리기'를 눌러 주세요."
                     )
             mod.install(game, self._data / "downloads", **options)
             used.parent.mkdir(parents=True, exist_ok=True)
@@ -169,12 +214,21 @@ class Controller:
             model.download(self._model, self._show_progress, self._data)
         without_plugin = opened_early | (self._unanswered if mod is unity_mod else set())
         message = "준비가 끝나기 전에 켠 게임은 다시 켜야 번역됩니다."
-        if processes_in(folder) & without_plugin and not self._wait_until_closed(
-            folder, name, message
-        ):
-            return
-        while self._wait(Step.OPEN_GAME, name, lambda: is_running(folder), notice):
+        if processes_in(folder) & without_plugin:
+            if not self._wait_until_closed(folder, name, message):
+                return
+            ends = False
+        step = Step.OPEN_GAME
+        # What Slay the Spire 2 will do differently has to be read before it covers this window.
+        launches = launches and not ends and not (mod is sts2_mod and notice)
+        if launches and game.app_id and not processes_in(folder) and not self._stop.is_set():
+            self._known[folder] = time.monotonic() + _LAUNCH_SECONDS
+            launch(game)
+            step = Step.OPENING_GAME
+        while self._wait(step, name, lambda: is_running(folder), notice):
+            self._known[folder] = 0.0  # Steam has opened it.
             notice = self._translate(game, name, target, official)
+            step = Step.OPEN_GAME  # The player has closed it, and may not want it back.
 
     def _translate(self, game: Game, name: str, target: str, official: dict[str, str]) -> str:
         """Answer the game until it is closed, or the model ends by itself and has to be started

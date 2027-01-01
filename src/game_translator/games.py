@@ -2,7 +2,9 @@
 
 import contextlib
 import ctypes
+import os
 import re
+import sys
 import winreg
 from collections.abc import Mapping
 from ctypes import wintypes
@@ -28,6 +30,7 @@ class Game:
     is_64bit: bool
     anti_cheat: str | None
     running: bool = False
+    app_id: str = ""  # Steam's number for the game.
 
 
 # Files and folders that anti-cheat products leave next to a game.
@@ -46,7 +49,9 @@ _ANTI_CHEAT = {
 }
 
 
-def inspect_game(folder: Path, name: str | None = None, *, running: bool = False) -> Game:
+def inspect_game(
+    folder: Path, name: str | None = None, *, running: bool = False, app_id: str = ""
+) -> Game:
     exe = _main_exe(folder)
     return Game(
         name=name or folder.name,
@@ -56,11 +61,13 @@ def inspect_game(folder: Path, name: str | None = None, *, running: bool = False
         is_64bit=exe is None or _is_64bit(exe),
         anti_cheat=_detect_anti_cheat(folder),
         running=running,
+        app_id=app_id,
     )
 
 
-def steam_games() -> list[Game]:
-    """Return the games installed through Steam, or an empty list without Steam."""
+def steam_games(*, only_running: bool = False) -> list[Game]:
+    """Return the games installed through Steam, or an empty list without Steam. Looking into the
+    folder of every game takes a fifth of a second; only_running leaves out the others."""
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as key:
             steam = Path(winreg.QueryValueEx(key, "SteamPath")[0])
@@ -85,8 +92,23 @@ def steam_games() -> list[Game]:
                 shared = values.get("installdir", "") in ("", "Steamworks Shared")
                 if not shared and folder.is_dir():
                     is_running = _holds(folder, running)
-                    games.append(inspect_game(folder, values.get("name"), running=is_running))
+                    if only_running and not is_running:
+                        continue
+                    app_id = manifest.stem.removeprefix("appmanifest_")
+                    name = values.get("name")
+                    games.append(inspect_game(folder, name, running=is_running, app_id=app_id))
     return sorted(games, key=lambda game: (not game.running, game.name.lower()))
+
+
+def launch(game: Game) -> None:
+    """Ask Steam to start a game, which also starts Steam if needed."""
+    set_dll_folder = ctypes.WinDLL("kernel32").SetDllDirectoryW
+    # Steam and its games would look for DLLs in the packed app's own folder, which the app deletes.
+    set_dll_folder(None)
+    try:
+        os.startfile(f"steam://rungameid/{game.app_id}")
+    finally:
+        set_dll_folder(getattr(sys, "_MEIPASS", None))
 
 
 def is_running(folder: Path) -> bool:
@@ -108,7 +130,8 @@ def process_ids() -> set[int]:
 
 
 def _holds(folder: Path, exes: Mapping[int, Path]) -> bool:
-    return any(exe.is_relative_to(folder.resolve()) for exe in exes.values())
+    root = folder.resolve()
+    return any(exe.is_relative_to(root) for exe in exes.values())
 
 
 def _main_exe(folder: Path) -> Path | None:

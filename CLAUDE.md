@@ -2,7 +2,7 @@
 
 ## About
 
-- What it is: a Windows desktop app. The user picks a running game, and the app translates the game's text into Korean inside the game itself, keeping the original text style. The target language can be changed in the app.
+- What it is: a Windows desktop app. The user picks a game, closed or running, and the app translates the game's text into Korean inside the game itself, keeping the original text style. The target language can be changed in the app.
 - Target games: single-player games that run locally (Steam and similar). Source languages are mainly Chinese, Japanese and English.
 - Entry points: `src/game_translator/__init__.py` (`main`), run with `uv run game-translator`.
 - Ship as one Windows exe the user starts and quits, with no separate database or server to set up. Model files are too large for the exe, so they are downloaded to `%LOCALAPPDATA%\game-translator` on first use.

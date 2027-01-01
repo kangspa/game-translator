@@ -19,9 +19,9 @@ Translate a running game's text inside the game itself, so the player can forget
 
 ## Main flow
 
-1. The user opens the app, then starts the game.
-2. The user picks the running game in the app and starts translating.
-3. The first time for each game, the user has to close and reopen the game once, because the plugin loads only when a game starts.
+1. The user opens the app and picks a closed game. The app puts the plugin in and starts the game through Steam, so the game is started only once. Slay the Spire 2 is the exception when it has something to read first: the user opens it.
+2. From then on, a game that has the plugin is translated as soon as it is opened while the app is on and translates no other game, also from Steam. After a new language or model it has to be closed once more, unless the user opens it from the app.
+3. A game that is already running can be picked too. The first time, the user has to close it, because the plugin loads only when a game starts. The app then opens it again. It never opens a game that the user did not pick.
 4. The first time a translation model is used, the app downloads it (about 2 GB for the default).
 5. The user hides the window. The app keeps working from the tray.
 
@@ -39,7 +39,7 @@ Translate a running game's text inside the game itself, so the player can forget
 ## States that must be clear
 
 - No game is running; a game is not supported yet; a game has anti-cheat (accounts could be banned).
-- Close the game; open the game; downloading with progress; loading the model; translating; failed with the reason.
+- Close the game; open the game; the app is opening the game; downloading with progress; loading the model; translating; failed with the reason.
 - Taking the plugin out of a game and restoring its files.
 
 ## Constraints

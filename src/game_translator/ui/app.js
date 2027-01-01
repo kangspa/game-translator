@@ -16,6 +16,8 @@ let lastLine = 0;
 let failures = 0; // Updates in a row that did not work.
 let unsupportedOpen = false;
 const removeErrors = new Map(); // folder -> why the plugin could not be taken out
+const WAITING = ["idle", "open_game", "opening_game", "failed"]; // A game may be opened now.
+let starting = false; // A game that was opened is being started: another update must not do it again.
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -75,10 +77,14 @@ function runningRow(game) {
 
 function closedRow(game) {
   const right = el("div", { className: "action" });
+  if (!game.problem) {
+    right.append(button(`start ${game.folder}`, "번역하며 켜기", "", () => api.start(game.folder), game.name));
+  }
+  if (game.problem) right.append(el("span", { className: "faded", textContent: game.problem }));
   if (game.installed) {
     const error = removeErrors.get(game.folder);
+    if (error) right.append(el("span", { className: "faded", textContent: error }));
     right.append(
-      el("span", { className: "faded", textContent: error ?? "번역 기능이 들어 있습니다." }),
       button(`remove ${game.folder}`, "원래대로 되돌리기", "", async () => {
         const problem = await api.remove(game.folder);
         if (problem) removeErrors.set(game.folder, problem);
@@ -100,24 +106,35 @@ function drawGames(games, download) {
   const closed = games.filter((game) => !game.running && (!game.problem || game.installed));
   const unsupported = games.filter((game) => !game.running && game.problem && !game.installed);
   const ready = running.some((game) => !game.problem);
-  $("now").textContent = ready ? "켜져 있는 게임을 고르세요." : "게임을 기다리는 중";
+  const startable = ready || closed.some((game) => !game.problem);
+  $("now").textContent = startable ? "게임을 고르세요." : "번역할 게임이 없습니다.";
 
   const nodes = [];
   if (!ready) {
     const why = running.length
       ? "지금 켜져 있는 게임은 번역할 수 없습니다."
       : "켜져 있는 게임이 없습니다.";
-    nodes.push(big(why, "번역할 게임을 켜 주세요.", "켜면 여기에 나타납니다."));
+    const [what, note] = startable
+      ? ["번역할 게임을 골라 주세요.", "아래에서 '번역하며 켜기'를 누르면 앱이 준비한 뒤 게임을 켭니다."]
+      : [
+          "번역할 수 있는 게임을 찾지 못했습니다.",
+          "Steam으로 설치한 Unity 게임, Unreal 게임, Slay the Spire 2가 여기에 나옵니다.",
+        ];
+    nodes.push(big(why, what, note));
   }
   if (running.length) {
     nodes.push(el("ul", { className: "games running" }, ...running.map(runningRow)));
   }
-  if (ready && download) {
+  if (startable && download) {
     const note = `처음 한 번은 번역 모델(약 ${Math.round(download / 1e9)}GB)을 내려받습니다.`;
     nodes.push(spread("div", "", el("p"), el("p", { className: "faded", textContent: note })));
   }
   if (closed.length) {
-    nodes.push(chapter("꺼져 있는 게임", ready ? "켜면 위로 올라옵니다." : ""));
+    const prepared = closed.some((game) => game.installed && !game.problem);
+    const note =
+      "'원래대로 되돌리기'가 있는 게임은 이 앱을 켜 두면 Steam에서 켜도 번역됩니다. " +
+      "언어나 모델을 바꾼 뒤 처음에는 여기서 켜세요.";
+    nodes.push(chapter("꺼져 있는 게임", prepared ? note : ""));
     nodes.push(el("ul", { className: "games" }, ...closed.map(closedRow)));
   }
   if (unsupported.length) {
@@ -154,7 +171,7 @@ function drawStep(state) {
       big(
         state.message || "번역 기능은 게임이 꺼져 있을 때 넣을 수 있습니다.",
         "게임을 꺼 주세요.",
-        "먼저 저장하세요. 꺼지면 알아서 이어집니다.",
+        "먼저 저장하고 끄세요. 끈 뒤에는 바로 켜지 말고 기다려 주세요. 준비가 끝나면 앱이 게임을 켜거나, 켜 달라고 알려 줍니다.",
       ),
     downloading: () =>
       big("처음 한 번만 하면 됩니다.", "번역에 필요한 파일을 받는 중입니다.", percent),
@@ -162,6 +179,12 @@ function drawStep(state) {
       big("거의 다 됐습니다.", "번역을 준비하는 중입니다.", [state.message || "몇 초 걸립니다.", hides].join("\n").trim()),
     open_game: () =>
       big("준비가 끝났습니다.", "이제 게임을 켜 주세요.", [state.message, hides].join("\n\n").trim()),
+    opening_game: () =>
+      big(
+        "준비가 끝났습니다.",
+        "게임을 켜는 중입니다.",
+        ["켜지지 않으면 Steam에서 직접 켜 주세요.", state.message, hides].filter(Boolean).join("\n\n"),
+      ),
     failed: () =>
       big(
         "번역을 시작하지 못했습니다.",
@@ -220,6 +243,9 @@ async function update() {
   if (state.step !== step) {
     if (state.step === "translating" && settings.window === "hide") api.hide();
     if (state.step === "failed") api.notify(state.message);
+    if (state.step === "close_game") {
+      api.notify("번역하려면 게임을 꺼 주세요. 준비가 끝난 뒤에 다시 켜면 됩니다.");
+    }
     $("newest").hidden = true;
   }
   step = state.step;
@@ -229,11 +255,22 @@ async function update() {
   $("leave").hidden = idle;
   $("leave").textContent = step === "failed" ? "게임 목록으로" : "멈추기";
   $("page").style.setProperty("--progress", step === "downloading" ? state.progress : 0);
-  if (idle) {
-    const [games, models] = await Promise.all([api.games(), api.models()]);
-    if (step === "idle") drawGames(games, models[settings.model]);
-    return;
+  if (WAITING.includes(step)) {
+    const [games, models] = await Promise.all([api.games(!idle), idle && api.models()]);
+    if (step !== state.step) return; // The user was quicker.
+    const opened = games.find((game) => game.opened);
+    if (opened && !starting) {
+      starting = true;
+      try {
+        await api.start(opened.folder, false);
+      } finally {
+        starting = false;
+      }
+      return update();
+    }
+    if (idle) drawGames(games, models[settings.model]);
   }
+  if (idle) return;
   $("title").textContent = state.game;
   if (step === "translating") drawLines(state.lines);
   else drawStep(state);
@@ -250,7 +287,7 @@ async function keepUpdating() {
       draw(`error ${error}`, big("문제가 생겼습니다.", String(error.message ?? error), ""));
     }
   } finally {
-    setTimeout(keepUpdating, step === "idle" ? 2000 : 500);
+    setTimeout(keepUpdating, WAITING.includes(step) ? 2000 : 500);
   }
 }
 
