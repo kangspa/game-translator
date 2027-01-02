@@ -26,3 +26,6 @@ graphify-out/
 .impeccable/hook.cache.json
 .impeccable/decision.json
 .impeccable/review/
+
+# Translations for one single mod: they hold the mod author's own lines, so they stay on this PC
+/mods/

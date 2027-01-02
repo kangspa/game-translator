@@ -22,6 +22,10 @@ internal static partial class GameText
     [GeneratedRegex(@"(\{[^{}]*\}|\[[^\[\]]*\]|<[^<>]*>)|\d+(?:[.,:]\d+)*")]
     private static partial Regex Number();
 
+    // The path in [img]path[/img]. Mods replace it in finished texts to show their own icons.
+    [GeneratedRegex(@"(?<=\[img\b[^\]]*\])[^\[]*(?=\[/img\])")]
+    private static partial Regex ImagePath();
+
     // A tree arrow or a bullet before a label. Not in longer texts, where the other lines have their own.
     [GeneratedRegex(@"^[\p{P}\p{S}-[\[\](){}<>]]+\s+(?=[^\n]+$)")]
     private static partial Regex Bullet();
@@ -30,6 +34,24 @@ internal static partial class GameText
 
     /// <summary>Returns the words of a text without its placeholders and tags.</summary>
     public static string Words(string text) => Tag().Replace(Placeholder().Replace(text, " "), " ");
+
+    public static string WithoutImagePaths(string text) => ImagePath().Replace(text, "");
+
+    /// <summary>
+    /// Returns what part looks like in a text that has it with other images, or null if it does not have it.
+    /// swap puts the images of that text into another one.
+    /// </summary>
+    public static string? FindWithOtherImages(string text, string part, out Func<string, string> swap)
+    {
+        Match match = Regex.Match(text, string.Join(@"([^\[]*)", ImagePath().Split(part).Select(Regex.Escape)));
+        var images = new Dictionary<string, string>();
+        foreach ((int i, Match path) in ImagePath().Matches(part).Index())
+        {
+            images[path.Value] = match.Groups[i + 1].Value;
+        }
+        swap = other => ImagePath().Replace(other, path => images.GetValueOrDefault(path.Value, path.Value));
+        return match.Success ? match.Value : null;
+    }
 
     /// <summary>Replaces numbers with {n0}, {n1}, ... so that a counter on screen is one text.</summary>
     public static string TakeNumbers(string text, out List<string> numbers)

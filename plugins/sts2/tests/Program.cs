@@ -108,6 +108,15 @@ damage = 8;
 Set(changed, "造成 7 点伤害");
 Check(changed.Text == "造成 7 点伤害", "values that changed are not filled into an old text");
 
+// A mod shows its own icon in the finished text: the translation gets that icon too, right when it arrives.
+const string star = "[img]res://a/star.png[/img]", ownStar = "[img]res://mod/own.png[/img]";
+translations.AddPiece($"获得 2 {star}", "获得 {Stars}", answer => answer.Replace("{Stars}", $"2 {star}"));
+Element starred = new(), starredLine = new();
+Set(starred, $"获得 2 {ownStar}");
+Set(starredLine, $"[center]获得 2 {ownStar}\n[gold]가시[/gold][/center]");
+Wait(() => starred.Text == $"가가 2 {ownStar}", 5000);
+Check(starredLine.Text == $"[center]가가 2 {ownStar}\n[gold]가시[/gold][/center]", "a part of a card's text with another icon");
+
 // The mod list: a description inside text that the game made. The other foreign lines are translated on their own.
 const string description = "机娘角色美化\n作者保留权利";
 translations.AddLastingPiece(description, insideOthers: true);

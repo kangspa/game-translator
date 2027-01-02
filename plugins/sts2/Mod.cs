@@ -36,6 +36,7 @@ public static class Mod
     // The game has translations for these labels, but its code never sets them: they show the English of the scene files.
     private static readonly (string Table, string Key)[] _sceneTexts =
         [("settings_ui", "MODDING"), ("main_menu_ui", "DREAD_ROTATION_TICKBOX")];
+    private static readonly StringName _text = "text";
     private static int _problems;
     [ThreadStatic] private static bool _readsOriginal;
 
@@ -64,6 +65,8 @@ public static class Mod
             Patch(harmony, _godot, "Godot.Label", "SetText", text, nameof(BeforeText)),
             Patch(harmony, _godot, "Godot.RichTextLabel", "SetText", text, nameof(BeforeText)),
             Patch(harmony, _godot, "Godot.Button", "SetText", text, nameof(BeforeText)),
+            // The same by the property's name, as some mods do.
+            Patch(harmony, _godot, "Godot.GodotObject", "Set", [typeof(StringName), typeof(Variant)], nameof(BeforeSet)),
             Patch(harmony, _godot, "Godot.OptionButton", "AddItem", [typeof(string), typeof(int)], nameof(BeforeText)),
             Patch(harmony, _godot, "Godot.Control", "SetTooltipText", text, nameof(BeforeTooltip)),
             // Only the hint of an empty input box, never what the player types.
@@ -204,9 +207,16 @@ public static class Mod
         }
         try
         {
-            _translations.AddPiece(__result, __state, translation =>
+            string output = __result;
+            if (output.Contains("[/img]") && Format(__instance, __state, __state) is { } own
+                && GameText.WithoutImagePaths(own) == GameText.WithoutImagePaths(output))
+            {
+                // A mod changed only the icons, which the translations can find again.
+                output = own;
+            }
+            _translations.AddPiece(output, __state, translation =>
                 // Different values now: the game is about to show this text again anyway.
-                Format(__instance, __state, __state) == __result ? Format(__instance, __state, translation) : null);
+                Format(__instance, __state, __state) == output ? Format(__instance, __state, translation) : null);
         }
         catch (Exception error)
         {
@@ -254,6 +264,20 @@ public static class Mod
     }
 
     private static void BeforeText(object __instance, ref string __0) => Show(__instance, Place.Text, ref __0);
+
+    private static void BeforeSet(GodotObject __instance, StringName property, ref Variant value)
+    {
+        if (__instance is Label or RichTextLabel or Button && property == _text && value.VariantType == Variant.Type.String)
+        {
+            string text = value.AsString();
+            string shown = text;
+            Show(__instance, Place.Text, ref shown);
+            if (shown != text)
+            {
+                value = shown;
+            }
+        }
+    }
 
     private static void BeforeTooltip(object __instance, ref string __0) => Show(__instance, Place.Tooltip, ref __0);
 

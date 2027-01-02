@@ -49,7 +49,7 @@ def test_names_inside_placeholders_are_not_terms():
 @pytest.mark.parametrize("bad", ["벽돌", "방어도", "", "[b]방어도[/b]"])
 def test_keeps_original_when_result_stays_broken(bad):
     text = "[b]Block[/b] {n}"
-    assert Translator(FakeModel(bad, bad), GLOSSARY).translate(text) == text
+    assert Translator(FakeModel(bad, bad, bad), GLOSSARY).translate(text) == text
 
 
 @pytest.mark.parametrize(
@@ -166,7 +166,7 @@ def test_long_text_that_loses_a_line_break_is_translated_line_by_line():
 
 
 def test_a_line_that_stays_broken_does_not_hide_the_others():
-    model = FakeModel("벽돌\n두 줄", "벽돌\n두 줄", "벽돌", "벽돌", "두 줄")
+    model = FakeModel(*["벽돌\n두 줄"] * 3, *["벽돌"] * 3, "두 줄")
     assert Translator(model, GLOSSARY).translate("Gain Block\nTwo lines") == "Gain Block\n두 줄"
 
 
@@ -227,11 +227,63 @@ def test_plamo_gets_only_settings_and_reference_text():
     assert systems[1] != systems[2]
 
 
+def test_ignored_term_is_written_into_the_text():
+    model = FakeModel("그래너리 블록", "그래너리 블록", "곡물창고 방어도")
+    assert Translator(model, GLOSSARY).translate("Granary Block") == "곡물창고 방어도"
+    assert model.prompts[2].endswith("Text:\nGranary 방어도")
+
+    written = translator._write_terms("{Block:diff()} Blocks Block", {"Block": "방어도"})
+    assert written == "{Block:diff()} Blocks 방어도"
+    assert translator._write_terms("編集中 集中", {"集中": "밀집"}) == "編集中 밀집"
+
+
+def test_copy_of_a_line_with_written_terms_is_no_translation():
+    model = FakeModel("오염된 벽", "오염된 벽", "Tainted 방어도")
+    assert Translator(model, GLOSSARY).translate("Tainted Block") == "Tainted Block"
+    glossary = Glossary({"Block": "방어도", "Star": "별"})
+    model = FakeModel("벽의 샛별", "벽", "방어도 별")  # Nothing is left to translate here.
+    assert Translator(model, glossary).translate("Block Star") == "방어도 별"
+
+
+@pytest.mark.parametrize("text", ["Rest easy.", "Lend a hand.", "Focus on the sound", "編集中です"])
+def test_ordinary_word_is_not_written_as_a_term(text):
+    glossary = Glossary({"Rest": "휴식", "hand": "손패", "Focus": "밀집", "集中": "밀집"})
+    model = FakeModel("다른 말", "다른 말")
+    answer = Translator(model, glossary).translate(text)
+    assert answer == (text if glossary.find(text) else "다른 말")
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        "{Block:diff()} [금]방어도[/금]를 얻습니다. {Now}",
+        "{방어도:diff()} [골드]방어도[/gold]를 얻습니다. {지금}",
+        "{[gold]방어도[/gold]:diff()} [gold]방어도[/gold]를 얻습니다. {Now}",
+    ],
+)
+def test_puts_back_translated_names_of_tags_and_placeholders(answer):
+    text = "Gain {Block:diff()} [gold]Block[/gold]. {Now}"
+    expected = "{Block:diff()} [gold]방어도[/gold]를 얻습니다. {Now}"
+    assert Translator(FakeModel(answer), GLOSSARY).translate(text) == expected
+
+
+def test_does_not_guess_which_placeholder_was_translated():
+    text, answer = "{Now}, {Goal}", "{목표}, {지금}"
+    assert translator._restore_markup(text, answer) == answer
+    # Words in brackets are no tags, also when a tag is missing.
+    text = "[Settings] [b]x[/b]"
+    for answer in "[설정] [b]x[/b]", "[설정] x[/b]":
+        assert translator._restore_markup(text, answer) == answer
+
+
 def test_line_without_a_learned_term_is_retried_once_then_shown():
     learned = LearnedTerms(GLOSSARY)
     learned.add({"Orb": "구슬"})
     model = FakeModel("오브 강화", "구체 강화")
     assert Translator(model, GLOSSARY, learned=learned).translate("Upgrade an Orb") == "구체 강화"
+    assert len(model.prompts) == 2
+    model = FakeModel("방어도 오브", "방어도 구체")
+    assert Translator(model, GLOSSARY, learned=learned).translate("Block Orb") == "방어도 구체"
     assert len(model.prompts) == 2
 
 

@@ -77,6 +77,19 @@ class Glossary:
         """Return the terms used in text outside its markup, keyed as written there."""
         return {term: self._terms[term] for _, term in self._index.find(plain(text))}
 
+    def find_certain(self, text: str) -> dict[str, str]:
+        """Return the terms in text that are not ordinary words, as its colours and capitals show."""
+        words = plain(text)
+        coloured = {name for _, name in _coloured(text)}
+        # "Gate of Stars", but not "Focus on the Sound".
+        is_title = {"of", "the", "and"}.issuperset(_LOWERCASE_WORD.findall(words))
+        return {
+            term: self._terms[term]
+            for start, term in self._index.find(words)
+            if term in coloured
+            or (term[0].isupper() and (is_title or _inside_sentence(words, start)))
+        }
+
 
 class LearnedTerms:
     """Remembers how each term was first translated, in path if one is given.

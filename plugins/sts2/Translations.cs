@@ -431,12 +431,23 @@ internal sealed partial class Translations
 
         void AddContained(IEnumerable<Piece?> pieces)
         {
+            string? bare = text.Contains("[/img]") ? GameText.WithoutImagePaths(text) : null;
             foreach (Piece? piece in pieces)
             {
-                if (piece != null && piece != whole && piece.Output.Length < text.Length
-                    && IndexOf(text, piece.Output, 0) >= 0)
+                if (piece == null || piece == whole)
+                {
+                    continue;
+                }
+                if (piece.Output.Length < text.Length && IndexOf(text, piece.Output, 0) >= 0)
                 {
                     found.Add(piece);
+                }
+                else if (bare != null && piece.Output.Contains("[/img]")
+                    && IndexOf(bare, GameText.WithoutImagePaths(piece.Output), 0) >= 0
+                    && GameText.FindWithOtherImages(text, piece.Output, out Func<string, string> swap) is { } output)
+                {
+                    found.Add(new Piece(
+                        output, piece.Source, answer => piece.Render(answer) is { } shown ? swap(shown) : null));
                 }
             }
         }

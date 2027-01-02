@@ -11,6 +11,7 @@
 
 - Default: change the text inside the game client. Reading game memory, loading a plugin into the game process and changing game files are allowed. Back up every game file you change, and make uninstall restore the original.
 - There is no single method for every game. Each engine or game gets its own adapter: `unity_mod.py` (Unity Mono: BepInEx 5 + XUnity.AutoTranslator, plus `plugins/teamcherry` for Silksong; Unity IL2CPP: BepInEx 6 + the same translator), `sts2_mod.py` (Slay the Spire 2 and its mods: `plugins/sts2`), `unreal_mod.py` (Unreal: UE4SS + a Lua mod that exchanges texts with the app through files). Other Godot games: to be built. Say so in the app when a game has no adapter; do not fail silently.
+- A finished translation that fits only one mod is a separate mod of that game in `mods/`, never a part of the app or its exe. `mods/` stays on the PC and is not committed, because it holds the mod author's own lines. The app itself leaves text in pictures as it is.
 - Screen capture + OCR is only an option the user turns on, for games where they do not want to touch the client.
 - Do not build an overlay or a click-to-translate window unless asked: they can block or trigger the game's own input.
 - Do not build anti-cheat bypasses. If a game has anti-cheat, warn and offer the OCR option.

@@ -57,6 +57,8 @@ _NUMBER = r"(?<![A-Za-z0-9])\d+(?:[.,]\d+)*(?![A-Za-z0-9])"
 # [blue]{Amount}%[/blue] is one value too. The model tends to lose tags around a bare value.
 _OPENING, _CLOSING = r"(?:\[[a-z][^\[\]]*\]|<[a-z][^<>]*>)", r"(?:\[/[a-z_]+\]|</[a-z]+>)"
 _COLOURED_VALUE = rf"{_OPENING}(?:{BRACES}|[\d.,%+\u00d7-])+{_CLOSING}"
+# Also those with a name in another language.
+_ANY_MARKUP = re.compile(rf"{BRACES}|\[/?[^\[\]\n]+\]")
 _COLOURED_WORDS = re.compile(rf"({_OPENING})([^\[\]<>]+)({_CLOSING})")
 _PARTICLES = {
     form: pair
@@ -214,15 +216,24 @@ class Translator:
         probable = {name: word for name, word in probable.items() if word not in terms.values()}
         mistake = ""
         accepted = text
-        for _ in range(2):
+        tries = [text, text]
+        # The model also leaves out words of the glossary, but it keeps one that is in the text.
+        certain = self._glossary.find_certain(text)
+        if (written := _write_terms(text, certain)) != text:
+            tries.append(written)
+        for asked in tries:
+            if asked != text and accepted != text:
+                break
             result = self._complete(
-                *self._prompts.translation(self._target, text, terms, probable, similar, mistake)
+                *self._prompts.translation(self._target, asked, terms, probable, similar, mistake)
             )
             if "{#" in text and not re.search(r"\{\d+\}", text):
                 # The model sometimes writes {0} or { #0 }.
                 result = re.sub(r"\{ ?#?(\d+) ?\}", r"{#\1}", result)
-            result = _restore_breaks(text, result)
+            result = _restore_markup(text, _restore_breaks(text, result))
             result = _restore_colours(text, _replace_left_terms(result, terms), terms)
+            if asked != text and _is_copied(result, asked, certain):
+                break
             problem = _find_problem(text, result, official)
             if problem is None:
                 # A learned term is only a guess, so a line without it is still shown.
@@ -502,6 +513,55 @@ def _restore_breaks(text: str, result: str) -> str:
         return result
     order = iter(breaks)
     return re.sub(r"\\n|\n", lambda _: next(order), result)
+
+
+def _restore_markup(text: str, result: str) -> str:
+    """Put back the names of tags and placeholders that the model translated: [금], {방어도:diff()}."""
+    lost = Counter(MARKUP.findall(text)) - Counter(MARKUP.findall(result))
+    shapes, found = (
+        Counter(map(_markup_shape, _ANY_MARKUP.findall(each))) for each in (text, result)
+    )
+    changed = Counter(
+        _markup_shape(markup) for markup in _ANY_MARKUP.findall(result) if markup not in text
+    )
+    names = {}
+    for shape, count in changed.items():
+        candidates = [m for m in lost if re.match(r"\{|\[(?!img)", m) and _markup_shape(m) == shape]
+        # With two names to choose from, a wrong value could be shown. When one is gone, the other
+        # can be a word in brackets.
+        if len(candidates) == 1 and lost[candidates[0]] == count and shapes[shape] == found[shape]:
+            names[shape] = candidates[0]
+    return _ANY_MARKUP.sub(
+        lambda m: m[0] if m[0] in text else names.get(_markup_shape(m[0]), m[0]), result
+    )
+
+
+def _markup_shape(markup: str) -> str:
+    """Return what the model keeps of a tag or a placeholder when it translates the name."""
+    if markup.startswith("["):
+        return markup[:2] if markup[1] == "/" else "["
+    _, colon, rest = markup.partition(":")
+    return "{" + colon + rest
+
+
+def _write_terms(text: str, terms: dict[str, str]) -> str:
+    """Write the translation of each term into text, but not inside its markup or longer words."""
+    if not terms:
+        return text
+    names = "|".join(re.escape(name) for name in sorted(terms, key=len, reverse=True))
+    return re.sub(
+        rf"{MARKUP.pattern}|(?<!\w)(?P<name>{names})(?!\w)",
+        lambda m: terms[m["name"]] if m["name"] else m[0],
+        text,
+        flags=re.DOTALL,
+    )
+
+
+def _is_copied(result: str, asked: str, terms: dict[str, str]) -> bool:
+    """Whether result has a line of asked in which only the terms are translated."""
+    known = re.compile("|".join([MARKUP.pattern, *map(re.escape, terms.values())]), re.DOTALL)
+    copied = [line for line in result.split("\n") if line in asked.split("\n")]
+    return any(re.search(r"[^\W\d_]", known.sub("", line)) for line in copied)
 
 
 def _replace_left_terms(result: str, terms: dict[str, str]) -> str:
