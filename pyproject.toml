@@ -1,6 +1,6 @@
 [project]
 name = "game-translator"
-version = "0.2.0"
+version = "0.3.0"
 description = "Translate the text of single-player games inside the game"
 readme = "README.md"
 authors = [
